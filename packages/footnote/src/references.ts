@@ -1,5 +1,5 @@
 import type { TokenizerAndRendererExtension, TokenizerThis } from 'marked'
-import type { FootnoteRef, Footnotes } from './types.js'
+import type { FootnoteRef, Footnotes, LexerTokens } from './types.js'
 
 /**
  * Escapes special HTML characters in a text to be inserted to an element body.
@@ -15,12 +15,11 @@ function escapeTextContent(text: string): string {
  * Returns an extension object for parsing inline footnote references.
  */
 export function createFootnoteRef(
+  lexer: LexerTokens,
   prefixId: string,
   refMarkers = false,
   keepLabels = false
 ) {
-  let order = 0
-
   return {
     name: 'footnoteRef',
     level: 'inline',
@@ -29,7 +28,10 @@ export function createFootnoteRef(
 
       if (match) {
         const [raw, label] = match
-        const footnotes = this.lexer.tokens[0] as Footnotes
+        const footnotes = this.lexer.tokens[0] as Footnotes | undefined
+
+        // no footnotes token, e.g. when only inline tokens are lexed
+        if (footnotes?.type !== 'footnotes') return
         const filteredRawItems = footnotes.rawItems.filter(
           item => item.label === label
         )
@@ -51,8 +53,8 @@ export function createFootnoteRef(
           ref.id = footnote.refs[0].id
           footnote.refs.push(ref)
         } else {
-          order++
-          ref.id = String(order)
+          lexer.order++
+          ref.id = String(lexer.order)
           rawFootnote.refs.push(ref)
           footnotes.items.push(rawFootnote)
         }
@@ -61,7 +63,6 @@ export function createFootnoteRef(
       }
     },
     renderer({ index, id, label }: FootnoteRef) {
-      order = 0 // reset order
       const encodedLabel = encodeURIComponent(label)
       const textLabel = keepLabels ? escapeTextContent(label) : id
       const idSuffix = index > 0 ? `-${index + 1}` : ''

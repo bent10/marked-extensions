@@ -103,5 +103,6 @@ export type FootnoteRef = {
 
 export type LexerTokens = {
   hasFootnotes: boolean
+  order: number
   tokens: Token[]
 }

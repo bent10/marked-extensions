@@ -1,7 +1,7 @@
 /// <reference types="vitest/globals" />
 
 import { readFileSync } from 'node:fs'
-import { marked } from 'marked'
+import { marked, Marked } from 'marked'
 import markedFootnote from '../src/index.js'
 
 it('should handle no footnotes in the input Markdown', () => {
@@ -531,4 +531,37 @@ it('should handle complex content within footnotes (and keep the original refere
     </section>
     "
   `)
+})
+
+it('should leave footnote-like text unchanged when parsing inline (#228)', () => {
+  const instance = new Marked(markedFootnote())
+
+  expect(instance.parseInline('plain *text*')).toBe('plain <em>text</em>')
+  expect(instance.parseInline('see [^1]')).toBe('see [^1]')
+})
+
+it('should parse a document after lexer() on the same instance (#228)', () => {
+  const instance = new Marked(markedFootnote())
+  const md = 'Text[^1].\n\n[^1]: A note.'
+  const expected = instance.parse(md)
+
+  instance.lexer(md)
+
+  expect(instance.parse(md)).toBe(expected)
+  expect(expected).toContain(
+    'data-footnote-ref aria-describedby="footnote-label">1</a>'
+  )
+})
+
+it('should not carry reference numbers over from lexer() (#228)', () => {
+  const instance = new Marked(markedFootnote())
+  const md = 'Text[^1].\n\n[^1]: A note.'
+
+  instance.lexer(md)
+  instance.lexer(md)
+  const html = instance.parse(md) as string
+
+  expect(html).toContain(
+    'data-footnote-ref aria-describedby="footnote-label">1</a>'
+  )
 })

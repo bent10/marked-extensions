@@ -17,11 +17,14 @@ export function createFootnote(lexer: LexerTokens, description: string) {
     level: 'block',
     childTokens: ['content'],
     tokenizer(this: TokenizerThis, src: string) {
-      if (!lexer.hasFootnotes) {
+      // `hasFootnotes` is only reset by `walkTokens`, which `lexer()` does not
+      // run, so a new lexing pass is also detected by its fresh tokens array
+      if (!lexer.hasFootnotes || lexer.tokens !== this.lexer.tokens) {
         this.lexer.tokens.push(footnotes)
 
         lexer.tokens = this.lexer.tokens
         lexer.hasFootnotes = true
+        lexer.order = 0
 
         // always begin with empty items
         footnotes.rawItems = []
