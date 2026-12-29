@@ -19,12 +19,12 @@ export default function markedFootnote(options: Options = {}): MarkedExtension {
     headingClass = 'sr-only',
     backRefLabel = 'Back to reference {0}'
   } = options
-  const lexer: LexerTokens = { hasFootnotes: false, tokens: [] }
+  const lexer: LexerTokens = { hasFootnotes: false, tokens: [], order: 0 }
 
   return {
     extensions: [
       createFootnote(lexer, description),
-      createFootnoteRef(prefixId, refMarkers, keepLabels),
+      createFootnoteRef(lexer, prefixId, refMarkers, keepLabels),
       createFootnotes(
         prefixId,
         prefixData,
